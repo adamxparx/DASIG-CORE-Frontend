@@ -5,6 +5,7 @@ import WarningRoundedIcon from '@mui/icons-material/WarningRounded';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
@@ -44,7 +45,10 @@ interface NotificationsListProps {
   notifications: NotificationResponse[];
   isLoading: boolean;
   markingReadId: number | null;
-  onSelect: (notification: NotificationResponse) => void;
+  /** Opens the notification's details (does not mark it as read). */
+  onOpen: (notification: NotificationResponse) => void;
+  /** Marks one notification as read (separate "Mark as read" button). */
+  onMarkRead: (notification: NotificationResponse) => void;
   /** Committee Lead only: Overdue alerts by ID, used to show "Add explanation" on Overdue notifications. */
   overdueByAlertId?: Record<number, CommitteeOverdueAlert>;
   onExplain?: (alert: CommitteeOverdueAlert) => void;
@@ -56,7 +60,8 @@ const NotificationsList = ({
   notifications,
   isLoading,
   markingReadId,
-  onSelect,
+  onOpen,
+  onMarkRead,
   overdueByAlertId,
   onExplain,
   emptyMessage,
@@ -126,11 +131,7 @@ const NotificationsList = ({
           <Paper
             key={notification.id}
             elevation={0}
-            onClick={() => {
-              if (!isMarking) {
-                onSelect(notification);
-              }
-            }}
+            onClick={() => onOpen(notification)}
             sx={{
               border: 1,
               // Unread alerts use their alert color; other unread notifications use blue
@@ -138,16 +139,14 @@ const NotificationsList = ({
               borderLeft: highlight ? `4px solid ${highlight.accent}` : undefined,
               borderRadius: 2,
               p: 2.5,
-              cursor: unread && !isMarking ? 'pointer' : 'default',
+              cursor: 'pointer',
               bgcolor: unread ? (highlight?.iconBg ?? 'rgba(66, 110, 240, 0.06)') : 'background.paper',
               opacity: isMarking ? 0.7 : 1,
               transition: 'border-color 0.2s, background-color 0.2s',
-              '&:hover': unread && !isMarking
-                ? {
-                    borderColor: highlight?.accent ?? 'primary.main',
-                    bgcolor: highlight?.iconBg ?? 'action.hover',
-                  }
-                : undefined,
+              '&:hover': {
+                borderColor: highlight?.accent ?? 'primary.main',
+                bgcolor: unread ? (highlight?.iconBg ?? 'action.hover') : 'action.hover',
+              },
             }}
           >
             <Stack spacing={1.5}>
@@ -225,6 +224,27 @@ const NotificationsList = ({
                 <Typography variant="body2">
                   Received: {formatNotificationDateTime(notification.createdAt)}
                 </Typography>
+                {unread && (
+                  <Button
+                    onClick={(event) => {
+                      event.stopPropagation(); // don't also open the details
+                      onMarkRead(notification);
+                    }}
+                    disabled={isMarking}
+                    size="small"
+                    variant="outlined"
+                    sx={{
+                      ml: { sm: 'auto !important' },
+                      alignSelf: { xs: 'flex-start', sm: 'center' },
+                      textTransform: 'none',
+                      fontWeight: 600,
+                      borderRadius: 2,
+                      minWidth: 112,
+                    }}
+                  >
+                    {isMarking ? <CircularProgress size={18} color="inherit" /> : 'Mark as read'}
+                  </Button>
+                )}
               </Stack>
 
               {/* Committee Lead: explain the Overdue KPI right here (UC-4.4) */}
@@ -246,7 +266,7 @@ const NotificationsList = ({
                   ) : (
                     <Button
                       onClick={(event) => {
-                        event.stopPropagation(); // don't also mark the notification as read
+                        event.stopPropagation(); // don't also open the details
                         onExplain?.(overdueAlert);
                       }}
                       variant="contained"

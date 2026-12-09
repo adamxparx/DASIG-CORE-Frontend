@@ -8,6 +8,8 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
+import KpiStatusBadge from '../../dashboard/shared/components/KpiStatusBadge';
+import type { DashboardStatus } from '../../dashboard/shared/types/dashboard.types';
 
 interface NarrativeReportParserProps {
   text: string;
@@ -16,6 +18,26 @@ interface NarrativeReportParserProps {
 }
 
 const INLINE_FORMAT_PATTERN = /\*\*(.+?)\*\*|\*(.+?)\*/g;
+
+/** Status names the report uses, matched case-insensitively and without bold markers. */
+const REPORT_STATUS_BY_LABEL: Record<string, DashboardStatus> = {
+  completed: 'COMPLETED',
+  'on track': 'ON_TRACK',
+  'at risk': 'AT_RISK',
+  overdue: 'OVERDUE',
+};
+
+const stripInlineMarkers = (text: string) => text.replace(/\*/g, '').trim();
+
+/** Index of the table's "Status" column, or -1 when it has none. */
+const findStatusColumn = (headers: string[]) =>
+  headers.findIndex((header) => stripInlineMarkers(header).toLowerCase() === 'status');
+
+/** A Status cell as a colored badge (same colors as the dashboard), or null when it is not a known status (R08). */
+const renderStatusBadge = (cell: string): ReactNode | null => {
+  const status = REPORT_STATUS_BY_LABEL[stripInlineMarkers(cell).toLowerCase()];
+  return status ? <KpiStatusBadge status={status} /> : null;
+};
 
 /**
  * Robust inline formatter for **bold** and *italic* markdown spans.
@@ -307,6 +329,7 @@ export default function NarrativeReportParser({ text, trailingInline }: Narrativ
         }
 
         if (block.type === 'table') {
+          const statusColumn = findStatusColumn(block.headers);
           return (
             <TableContainer
               key={blockIdx}
@@ -327,7 +350,8 @@ export default function NarrativeReportParser({ text, trailingInline }: Narrativ
                     <TableRow key={rowIdx} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                       {block.headers.map((_, cellIdx) => (
                         <TableCell key={cellIdx} sx={{ color: 'text.secondary', verticalAlign: 'top' }}>
-                          {formatInlineBold(row[cellIdx] ?? '')}
+                          {(cellIdx === statusColumn && renderStatusBadge(row[cellIdx] ?? '')) ||
+                            formatInlineBold(row[cellIdx] ?? '')}
                         </TableCell>
                       ))}
                     </TableRow>
