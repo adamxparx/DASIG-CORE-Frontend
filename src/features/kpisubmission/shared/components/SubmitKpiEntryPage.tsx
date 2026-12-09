@@ -20,7 +20,8 @@ import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logActivity } from '../../../activity/api/activityService';
 import type { ChangeEventHandler } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { routes } from '../../../../routes';
 import { kpiSubmissionService } from '../../api/kpiSubmissionService';
 import { dashboardService } from '../../../dashboard/shared/api/dashboardService';
 import type { DashboardKpiItem } from '../../../dashboard/shared/types/dashboard.types';
@@ -153,6 +154,7 @@ const SubmitKpiEntryPage = ({ role }: SubmitKpiEntryPageProps) => {
   const [selectedKpiId, setSelectedKpiId] = useState<number | ''>('');
   // KPI opened from the KPI Details "Submit KPI" button (?kpiId=...)
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const preselectedKpiId = Number(searchParams.get('kpiId')) || null;
   const hasAppliedPreselect = useRef(false);
   const [period, setPeriod] = useState('');
@@ -382,20 +384,15 @@ const SubmitKpiEntryPage = ({ role }: SubmitKpiEntryPageProps) => {
     setIsSubmitting(true);
     try {
       const response: KpiSubmissionResponse = await kpiSubmissionService.createSubmission(payload, files);
-      setSubmissions((current) => dedupeSubmissions([response, ...current]));
-      if (response.submissionType === 'FINAL') {
-        setDashboardKpis((current) =>
-          current.map((item) =>
-            item.id === response.kpiDefinitionId
-              ? { ...item, submittedValue: item.submittedValue + response.submittedValue }
-              : item
-          )
-        );
+      if (role === 'TBI_MANAGER') {
+        navigate(`/dashboard/tbi_manager/kpis/${response.kpiDefinitionId}`, {
+          state: { toast: `Successfully updated KPI progress of ${response.kpiName}` },
+        });
+      } else {
+        navigate(routes.staffSubmissionHistory, {
+          state: { toast: getKpiSubmissionSuccessMessage(role, response) },
+        });
       }
-      showToast(getKpiSubmissionSuccessMessage(role, response), 'success');
-      setSubmittedValue('');
-      setNotes('');
-      setFiles([]);
     } catch (err) {
       showToast(getSubmitErrorMessage(err), 'error');
     } finally {
@@ -414,7 +411,7 @@ const SubmitKpiEntryPage = ({ role }: SubmitKpiEntryPageProps) => {
               sx={{ alignSelf: 'flex-start', bgcolor: '#ECECF8', color: '#4A4F7A', fontWeight: 600 }}
             />
             <Typography variant="h4" sx={{ fontWeight: 700, color: '#1F2329' }}>
-              Submit KPI Entry
+              Update KPI Progress
             </Typography>
           </Stack>
 
@@ -771,7 +768,7 @@ const SubmitKpiEntryPage = ({ role }: SubmitKpiEntryPageProps) => {
                   {isSubmitting ? (
                     <CircularProgress size={22} color="inherit" />
                   ) : (
-                    'Submit KPI'
+                    'Update KPI'
                   )}
                 </Button>
               </Stack>

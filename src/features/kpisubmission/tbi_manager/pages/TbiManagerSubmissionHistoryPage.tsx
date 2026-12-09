@@ -650,7 +650,7 @@ const TbiManagerSubmissionHistoryPage = () => {
       setSubmissions((current) =>
         current.map((submission) => submission.id === reviewedSubmission.id ? reviewedSubmission : submission)
       );
-      setSelectedSubmission(reviewedSubmission);
+      handleCloseDetails();
       setReviewDialogAction(null);
       setReviewToast({
         message: action === 'APPROVED' ? 'Submission approved' : 'Submission returned along with the comment',

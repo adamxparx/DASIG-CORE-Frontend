@@ -109,7 +109,8 @@ function App() {
           >
             <Route index element={<StaffDashboard />} />
             <Route path="notifications" element={<StaffNotificationsPage />} />
-            <Route path="submit-kpi" element={<StaffSubmitKpiPage />} />
+            <Route path="update-kpi-progress" element={<StaffSubmitKpiPage />} />
+            <Route path="submit-kpi" element={<Navigate to={routes.staffSubmitKpi} replace />} />
             <Route path="submission-history" element={<StaffSubmissionHistoryPage />} />
             <Route path="kpis/:id" element={<KpiDetailPage />} />
           </Route>
@@ -120,7 +121,8 @@ function App() {
           >
             <Route index element={<TbiManagerDashboard />} />
             <Route path="notifications" element={<TbiManagerNotificationsPage />} />
-            <Route path="submit-kpi" element={<TbiManagerSubmitKpiPage />} />
+            <Route path="update-kpi-progress" element={<TbiManagerSubmitKpiPage />} />
+            <Route path="submit-kpi" element={<Navigate to={routes.tbiManagerSubmitKpi} replace />} />
             <Route path="submission-history" element={<TbiManagerSubmissionHistoryPage />} />
             <Route path="kpis/:id" element={<KpiDetailPage />} />
           </Route>

@@ -273,6 +273,13 @@ const KpiDetailPage = () => {
     setToastOpen(true);
   };
 
+  useEffect(() => {
+    const toast = (location.state as { toast?: string } | null)?.toast;
+    if (!toast) return;
+    showToast(toast, 'success');
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
+
   const handleDeleteSuccess = () => {
     setDeleteDialogOpen(false);
     showToast('KPI deleted successfully.', 'success');
@@ -367,16 +374,16 @@ const KpiDetailPage = () => {
           subtitle={kpi.description}
         />
 
-        {/* Committee Lead and Member: go to Submit KPI with this KPI already selected */}
+        {/* Committee Lead and Member: go to Update KPI Progress with this KPI already selected */}
         {!isAdmin && !isArchived && (
           <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
             <Button
               variant="contained"
               startIcon={<FileUploadOutlinedIcon />}
-              onClick={() => navigate(`/dashboard/${userRole}/submit-kpi?kpiId=${kpi.id}`)}
+              onClick={() => navigate(`/dashboard/${userRole}/update-kpi-progress?kpiId=${kpi.id}`)}
               sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 2, px: 2.5 }}
             >
-              Submit KPI
+              Update KPI Progress
             </Button>
           </Stack>
         )}
