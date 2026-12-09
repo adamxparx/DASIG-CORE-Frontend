@@ -14,6 +14,7 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { logActivity } from '../../activity/api/activityService';
 import { ApiError } from '../../../lib/api/client';
 import { committeeAlertsService } from '../../alerts/api/committeeAlertsService';
@@ -21,7 +22,9 @@ import ExplainOverdueDialog from '../../alerts/components/ExplainOverdueDialog';
 import type { CommitteeOverdueAlert } from '../../alerts/types/alerts.types';
 import DashboardHeader from '../../dashboard/shared/components/DashboardHeader';
 import { notificationService } from '../api/notificationService';
+import NotificationDetailDialog from '../components/NotificationDetailDialog';
 import NotificationsList from '../components/NotificationsList';
+import { routes } from '../../../routes';
 import type { NotificationResponse } from '../types/notification.types';
 import { isAlertNotification, isUnreadNotification, sortNotifications } from '../utils/notificationDisplay';
 
@@ -47,6 +50,8 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
   const [explaining, setExplaining] = useState<CommitteeOverdueAlert | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [explanationFilter, setExplanationFilter] = useState<AlertFilter>('all');
+  const [openNotification, setOpenNotification] = useState<NotificationResponse | null>(null);
+  const navigate = useNavigate();
 
   // Explanation status for each Overdue alert, so its notification can show "Add explanation" or "Explained"
   const loadOverdueAlerts = useCallback(() => {
@@ -159,11 +164,16 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
     [notifications],
   );
 
-  const handleSelect = async (notification: NotificationResponse) => {
+  // Opening a notification shows its details; it stays unread until "Mark as read" (R13)
+  const handleOpen = (notification: NotificationResponse) => {
     logActivity('OPEN_NOTIFICATION', `/notifications/${notification.id}`);
+    setOpenNotification(notification);
+  };
 
+  /** Marks one notification as read; returns whether it succeeded. */
+  const handleMarkRead = async (notification: NotificationResponse): Promise<boolean> => {
     if (!isUnreadNotification(notification.status)) {
-      return;
+      return true;
     }
 
     setMarkingReadId(notification.id);
@@ -182,14 +192,27 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
             : item,
         ),
       );
+      return true;
     } catch (err) {
       setActionError(
         err instanceof ApiError ? err.message : 'Unable to mark notification as read.',
       );
+      return false;
     } finally {
       setMarkingReadId(null);
     }
   };
+
+  // Members and Committee Leads each have their own KPI details route
+  const handleViewKpi = (notification: NotificationResponse) => {
+    const kpiDetailRoute = canExplainOverdue ? routes.tbiManagerKpiDetail : routes.staffKpiDetail;
+    navigate(kpiDetailRoute.replace(':id', String(notification.kpiDefinitionId)));
+  };
+
+  const openOverdueAlert =
+    canExplainOverdue && openNotification?.notificationType === 'OVERDUE' && openNotification.alertId != null
+      ? overdueByAlertId[openNotification.alertId]
+      : undefined;
 
   return (
     <Stack spacing={3} sx={{ p: { xs: 2, md: 3 } }}>
@@ -272,8 +295,20 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
         }
         isLoading={isLoading}
         markingReadId={markingReadId}
-        onSelect={handleSelect}
+        onOpen={handleOpen}
+        onMarkRead={(notification) => void handleMarkRead(notification)}
         overdueByAlertId={canExplainOverdue ? overdueByAlertId : undefined}
+        onExplain={setExplaining}
+      />
+
+      <NotificationDetailDialog
+        key={openNotification?.id ?? 'none'}
+        notification={openNotification}
+        overdueAlert={openOverdueAlert}
+        isMarking={openNotification !== null && markingReadId === openNotification.id}
+        onClose={() => setOpenNotification(null)}
+        onMarkRead={handleMarkRead}
+        onViewKpi={handleViewKpi}
         onExplain={setExplaining}
       />
 
@@ -285,7 +320,7 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
       />
 
       <Typography variant="caption" color="text.secondary">
-        Click an unread notification to mark it as read.
+        Click a notification to see its details, then use Mark as read when you are done with it.
       </Typography>
 
       <Snackbar
