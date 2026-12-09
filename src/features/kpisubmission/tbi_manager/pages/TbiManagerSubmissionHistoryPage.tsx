@@ -246,6 +246,8 @@ const formatSubmissionReference = (submission: Pick<KpiSubmissionResponse, 'id' 
 
 const formatDisplayDate = (rawDate: string) =>
   new Date(rawDate).toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' });
+const formatSubmittedValue = (value: number) =>
+  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const formatSubmissionDateTime = (submissionDate: string, createdAt: string) => {
   const submittedDate = formatDisplayDate(submissionDate);
@@ -497,9 +499,11 @@ const TbiManagerSubmissionHistoryPage = () => {
 
       'submitted',
 
+      'unit',
+
       'target',
 
-      'achievement',
+      'orgCumulativeProgress',
 
       'status',
 
@@ -524,6 +528,8 @@ const TbiManagerSubmissionHistoryPage = () => {
         kpiMeta?.deadline ? formatDisplayDate(kpiMeta.deadline) : '',
 
         String(submission.submittedValue),
+
+        kpiMeta?.unit ?? '',
 
         String(kpiMeta?.targetValue ?? ''),
 
@@ -957,7 +963,7 @@ const TbiManagerSubmissionHistoryPage = () => {
                   'Reference',
                   'Submitted By',
                   'KPI Name',
-                  'Progress',
+                  'Submitted Value',
                   'Review',
                   'Submitted At',
                 ]}
@@ -980,7 +986,7 @@ const TbiManagerSubmissionHistoryPage = () => {
                   <Table>
                     <TableHead>
                       <TableRow>
-                        {['Reference', 'Submitted By', 'KPI Name', 'Progress', 'Review', 'Submitted At'].map((header) => (
+                        {['Reference', 'Submitted By', 'KPI Name', 'Submitted Value', 'Review', 'Submitted At'].map((header) => (
                           <TableCell key={header} sx={tableHeaderCellSx}>
                             {header}
                           </TableCell>
@@ -1007,6 +1013,7 @@ const TbiManagerSubmissionHistoryPage = () => {
 
 
                     {pagedSubmissions.map((submission) => {
+                      const kpiMeta = assignableById.get(submission.kpiDefinitionId);
 
                       return (
 
@@ -1056,7 +1063,10 @@ const TbiManagerSubmissionHistoryPage = () => {
 
                           <TableCell sx={tableBodyCellSx}>
                             <Typography sx={{ fontWeight: 700, lineHeight: 1.4, color: '#111827', fontSize: '0.875rem' }}>
-                              {(submission.achievementRate ?? 0).toFixed(0)}%
+                              {formatSubmittedValue(submission.submittedValue)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: '#9BA1AE', lineHeight: 1.5 }}>
+                              {kpiMeta?.unit ?? 'units'}
                             </Typography>
                           </TableCell>
 
@@ -1575,13 +1585,13 @@ const TbiManagerSubmissionHistoryPage = () => {
 
                       <Typography variant="caption" sx={{ color: '#9BA1AE', lineHeight: 1.6, display: 'block', mb: 0.5 }}>
 
-                        Achievement Rate
+                        Organization Cumulative Progress
 
                       </Typography>
 
                       <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6, mb: 1.25 }}>
 
-                        {(selectedSubmission.achievementRate ?? 0).toFixed(1)}% of target met
+                        {(selectedSubmission.achievementRate ?? 0).toFixed(1)}% of this organization's target met after this submission
 
                       </Typography>
 

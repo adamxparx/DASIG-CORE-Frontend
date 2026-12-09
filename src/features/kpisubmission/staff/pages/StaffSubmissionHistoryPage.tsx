@@ -127,6 +127,8 @@ const formatSubmissionReference = (submission: Pick<KpiSubmissionResponse, 'id' 
   submission.referenceCode ?? String(submission.id);
 const formatDisplayDate = (rawDate: string) =>
   new Date(rawDate).toLocaleDateString(undefined, { month: 'short', day: '2-digit', year: 'numeric' });
+const formatSubmittedValue = (value: number) =>
+  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatDisplayDateTime = (rawDate: string) =>
   new Date(rawDate).toLocaleString(undefined, {
     month: 'short',
@@ -259,7 +261,7 @@ const StaffSubmissionHistoryPage = () => {
     : null;
 
   const handleExportCsv = () => {
-    const header = ['reference', 'kpiName', 'deadline', 'submittedValue', 'targetValue', 'status', 'submittedAt'];
+    const header = ['reference', 'kpiName', 'deadline', 'submittedValue', 'unit', 'targetValue', 'status', 'submittedAt'];
     const rows = filteredSubmissions.map((submission) => {
       const kpiMeta = assignableById.get(submission.kpiDefinitionId);
       return [
@@ -267,6 +269,7 @@ const StaffSubmissionHistoryPage = () => {
         submission.kpiName,
         kpiMeta?.deadline ? formatDisplayDate(kpiMeta.deadline) : '',
         String(submission.submittedValue),
+        kpiMeta?.unit ?? '',
         String(kpiMeta?.targetValue ?? ''),
         mapStatus(submission.performanceStatus).label,
         formatSubmissionDateTime(submission.submissionDate, submission.createdAt),
@@ -459,7 +462,7 @@ const StaffSubmissionHistoryPage = () => {
               <TableSkeleton
                 rows={5}
                 columns={5}
-                headers={['Reference', 'KPI Name', 'Progress', 'Review', 'Submitted At']}
+                headers={['Reference', 'KPI Name', 'Submitted Value', 'Review', 'Submitted At']}
                 showPagination
               />
             ) : (
@@ -479,7 +482,7 @@ const StaffSubmissionHistoryPage = () => {
                   <Table>
                     <TableHead>
                       <TableRow>
-                        {['Reference', 'KPI Name', 'Progress', 'Review', 'Submitted At'].map((header) => (
+                        {['Reference', 'KPI Name', 'Submitted Value', 'Review', 'Submitted At'].map((header) => (
                           <TableCell key={header} sx={tableHeaderCellSx}>
                             {header}
                           </TableCell>
@@ -498,28 +501,32 @@ const StaffSubmissionHistoryPage = () => {
                       )}
 
                       {pagedSubmissions.map((submission) => {
-                       return (
-                        <TableRow
-                          key={submission.id}
-                          hover
-                          onClick={() => {
-                            setSelectedSubmission(submission);
-                            logActivity('OPEN_SUBMISSION_DETAIL', `/submissions/${submission.id}`);
-                          }}
-                          sx={{
-                            cursor: 'pointer',
-                            transition: 'background-color 0.15s ease',
-                            '&:hover': { bgcolor: '#FAFBFD' },
-                            '&:last-child td': { borderBottom: 0 },
-                          }}
-                        >
+                        const kpiMeta = assignableById.get(submission.kpiDefinitionId);
+                        return (
+                          <TableRow
+                            key={submission.id}
+                            hover
+                            onClick={() => {
+                              setSelectedSubmission(submission);
+                              logActivity('OPEN_SUBMISSION_DETAIL', `/submissions/${submission.id}`);
+                            }}
+                            sx={{
+                              cursor: 'pointer',
+                              transition: 'background-color 0.15s ease',
+                              '&:hover': { bgcolor: '#FAFBFD' },
+                              '&:last-child td': { borderBottom: 0 },
+                            }}
+                          >
                           <TableCell sx={{ ...tableBodyCellSx, fontWeight: 600, color: '#111827' }}>
                             {formatSubmissionReference(submission)}
                           </TableCell>
                           <TableCell sx={{ ...tableBodyCellSx, color: '#374151' }}>{submission.kpiName}</TableCell>
                           <TableCell sx={tableBodyCellSx}>
                             <Typography sx={{ fontWeight: 700, lineHeight: 1.4, color: '#111827', fontSize: '0.875rem' }}>
-                              {(submission.achievementRate ?? 0).toFixed(0)}%
+                              {formatSubmittedValue(submission.submittedValue)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: '#9BA1AE', lineHeight: 1.5 }}>
+                              {kpiMeta?.unit ?? 'units'}
                             </Typography>
                           </TableCell>
                           <TableCell sx={tableBodyCellSx}>
@@ -766,10 +773,10 @@ const StaffSubmissionHistoryPage = () => {
 
                   <Box>
                     <Typography variant="caption" sx={{ color: '#9BA1AE', lineHeight: 1.6, display: 'block', mb: 0.5 }}>
-                      Achievement Rate
+                      Organization Cumulative Progress
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6, mb: 1.25 }}>
-                      {(selectedSubmission.achievementRate ?? 0).toFixed(1)}% of target met
+                      {(selectedSubmission.achievementRate ?? 0).toFixed(1)}% of this organization's target met after this submission
                     </Typography>
                     <LinearProgress
                       variant="determinate"
