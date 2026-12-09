@@ -101,7 +101,7 @@ const SubmissionRecordsTable = ({
           <TableCell>Organization</TableCell>
           <TableCell>Submitted by</TableCell>
           <TableCell>Value</TableCell>
-          <TableCell>Achievement</TableCell>
+          <TableCell>Org. Cumulative Progress</TableCell>
           {showReview && <TableCell>Review</TableCell>}
         </TableRow>
       </TableHead>
@@ -169,6 +169,9 @@ const SubmissionRecordsTable = ({
               <TableCell>
                 <Typography variant="body2" sx={{ fontWeight: 700, color: getRateStyle(submission.achievementRate).color }}>
                   {formatMetricValue(submission.achievementRate)}%
+                </Typography>
+                <Typography variant="caption" sx={{ color: '#64748B' }}>
+                  after this record
                 </Typography>
               </TableCell>
               {showReview && (
@@ -565,7 +568,7 @@ const KpiDetailPage = () => {
                       Click an organization to filter the records below.
                     </Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                      Achievement rate:{' '}
+                      Organization progress:{' '}
                       <Box component="span" sx={{ color: RATE_STYLES.reached.color, fontWeight: 700 }}>green</Box>
                       {' '}= target reached ·{' '}
                       <Box component="span" sx={{ color: RATE_STYLES.half.color, fontWeight: 700 }}>blue</Box>
@@ -629,7 +632,7 @@ const KpiDetailPage = () => {
                                   {formatMetricValue(breakdown.submittedValue)} {history.unit}
                                 </Typography>
                                 <Chip
-                                  label={`Achievement rate: ${formatMetricValue(breakdown.achievementRate)}%`}
+                                  label={`Organization progress: ${formatMetricValue(breakdown.achievementRate)}%`}
                                   size="small"
                                   sx={{ bgcolor: rateStyle.bg, color: rateStyle.color, fontWeight: 700 }}
                                 />
