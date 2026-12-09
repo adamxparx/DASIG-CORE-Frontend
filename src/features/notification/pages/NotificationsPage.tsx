@@ -3,7 +3,12 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
+import FormControl from '@mui/material/FormControl';
 import IconButton from '@mui/material/IconButton';
+import InputLabel from '@mui/material/InputLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import type { SelectChangeEvent } from '@mui/material/Select';
 import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
@@ -25,6 +30,12 @@ interface NotificationsPageProps {
   canExplainOverdue?: boolean;
 }
 
+/**
+ * Committee Lead filter for alert notifications: At Risk alerts, or Overdue alerts by explanation status
+ * (only Overdue alerts take an explanation).
+ */
+type AlertFilter = 'all' | 'AT_RISK' | 'OVERDUE' | 'Awaiting explanation' | 'Explained';
+
 const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps) => {
   const [notifications, setNotifications] = useState<NotificationResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,6 +46,7 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
   const [overdueByAlertId, setOverdueByAlertId] = useState<Record<number, CommitteeOverdueAlert>>({});
   const [explaining, setExplaining] = useState<CommitteeOverdueAlert | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [explanationFilter, setExplanationFilter] = useState<AlertFilter>('all');
 
   // Explanation status for each Overdue alert, so its notification can show "Add explanation" or "Explained"
   const loadOverdueAlerts = useCallback(() => {
@@ -82,16 +94,57 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
     loadOverdueAlerts();
   }, [loadOverdueAlerts]);
 
-  const handleExplanationSubmitted = (updated: CommitteeOverdueAlert) => {
+  const handleExplanationSubmitted = async (updated: CommitteeOverdueAlert) => {
     setOverdueByAlertId((prev) => ({ ...prev, [updated.alertId]: updated }));
     setExplaining(null);
-    setSuccessMessage('Explanation submitted. The Admin can now see it on the alert.');
+
+    // Explaining an Overdue alert also reads its notification(s), so they no longer count as unread
+    const unreadForAlert = notifications.filter(
+      (item) => item.alertId === updated.alertId && isUnreadNotification(item.status),
+    );
+    const results = await Promise.allSettled(
+      unreadForAlert.map((item) => notificationService.markAsRead(item.id)),
+    );
+    const readIds = new Set(
+      unreadForAlert.filter((_, index) => results[index].status === 'fulfilled').map((item) => item.id),
+    );
+    if (readIds.size > 0) {
+      setNotifications((prev) =>
+        prev.map((item) => (readIds.has(item.id) ? { ...item, status: 'READ' } : item)),
+      );
+    }
+
+    setSuccessMessage(
+      readIds.size > 0
+        ? 'Explanation submitted and the notification marked as read. The Admin can now see it on the alert.'
+        : 'Explanation submitted. The Admin can now see it on the alert.',
+    );
+  };
+
+  const handleExplanationFilterChange = (event: SelectChangeEvent) => {
+    setExplanationFilter(event.target.value as AlertFilter);
   };
 
   const sortedNotifications = useMemo(
     () => sortNotifications(notifications),
     [notifications],
   );
+
+  // Committee Lead: keep only At Risk alerts, only Overdue alerts, or Overdue alerts with a given explanation status
+  const visibleNotifications = useMemo(() => {
+    if (!canExplainOverdue || explanationFilter === 'all') {
+      return sortedNotifications;
+    }
+    return sortedNotifications.filter((item) => {
+      if (explanationFilter === 'AT_RISK' || explanationFilter === 'OVERDUE') {
+        return item.notificationType === explanationFilter;
+      }
+      if (item.notificationType !== 'OVERDUE' || item.alertId == null) {
+        return false;
+      }
+      return overdueByAlertId[item.alertId]?.explanationStatus === explanationFilter;
+    });
+  }, [canExplainOverdue, explanationFilter, overdueByAlertId, sortedNotifications]);
 
   const unreadCount = useMemo(
     () => notifications.filter((item) => isUnreadNotification(item.status)).length,
@@ -186,8 +239,37 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
 
       {error && <Alert severity="error">{error}</Alert>}
 
+      {canExplainOverdue && !isLoading && notifications.length > 0 && (
+        <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 240 }, alignSelf: 'flex-start' }}>
+          <InputLabel id="explanation-filter-label">Filter by Alert</InputLabel>
+          <Select
+            labelId="explanation-filter-label"
+            id="explanation-filter"
+            value={explanationFilter}
+            label="Filter by Alert"
+            onChange={handleExplanationFilterChange}
+            sx={{ borderRadius: 2 }}
+          >
+            <MenuItem value="all">All notifications</MenuItem>
+            <MenuItem value="AT_RISK">At Risk alerts</MenuItem>
+            <MenuItem value="OVERDUE">Overdue alerts (all)</MenuItem>
+            <MenuItem value="Awaiting explanation">Overdue: needs explanation</MenuItem>
+            <MenuItem value="Explained">Overdue: explained</MenuItem>
+          </Select>
+        </FormControl>
+      )}
+
       <NotificationsList
-        notifications={sortedNotifications}
+        notifications={visibleNotifications}
+        emptyMessage={
+          {
+            all: undefined,
+            AT_RISK: 'No At Risk alerts.',
+            OVERDUE: 'No Overdue alerts.',
+            'Awaiting explanation': 'No Overdue notifications need an explanation.',
+            Explained: 'No Overdue notifications have been explained yet.',
+          }[explanationFilter]
+        }
         isLoading={isLoading}
         markingReadId={markingReadId}
         onSelect={handleSelect}
@@ -199,7 +281,7 @@ const NotificationsPage = ({ canExplainOverdue = false }: NotificationsPageProps
         key={explaining?.alertId ?? 'none'}
         alert={explaining}
         onClose={() => setExplaining(null)}
-        onSubmitted={handleExplanationSubmitted}
+        onSubmitted={(updated) => void handleExplanationSubmitted(updated)}
       />
 
       <Typography variant="caption" color="text.secondary">
