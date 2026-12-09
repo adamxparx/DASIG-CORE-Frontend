@@ -20,6 +20,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import LinearProgress from '@mui/material/LinearProgress';
 import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
+import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -31,6 +32,7 @@ import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { logActivity } from '../../../activity/api/activityService';
 import { kpiSubmissionService } from '../../api/kpiSubmissionService';
 import type { AssignableKpi, KpiSubmissionResponse, SubmissionDocumentResponse, SubmissionReviewStatus } from '../../types/kpiSubmission.types';
@@ -177,6 +179,16 @@ const StaffSubmissionHistoryPage = () => {
   const [isDocumentLoading, setIsDocumentLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [newlyReviewedIds, setNewlyReviewedIds] = useState<Set<number>>(new Set());
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const toast = (location.state as { toast?: string } | null)?.toast;
+    if (!toast) return;
+    setToastMessage(toast);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -965,6 +977,20 @@ const StaffSubmissionHistoryPage = () => {
           </Box>
         )}
       </Drawer>
+      <Snackbar
+        open={Boolean(toastMessage)}
+        autoHideDuration={5000}
+        onClose={() => setToastMessage(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert
+          severity="success"
+          onClose={() => setToastMessage(null)}
+          sx={{ borderRadius: 3, fontWeight: 600 }}
+        >
+          {toastMessage}
+        </Alert>
+      </Snackbar>
     </>
   );
 };
