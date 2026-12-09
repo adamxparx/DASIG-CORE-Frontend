@@ -152,10 +152,10 @@ const tutorialStepsByRole: Record<UserRole, TutorialStep[]> = {
       ],
     },
     {
-      label: 'Submit KPI',
+      label: 'Update KPI Progress',
       title: 'Submit an Official KPI Entry',
       points: [
-        "Open Submit KPI, choose the assigned KPI and reporting period, then enter the value achieved.",
+        "Open Update KPI Progress, choose the assigned KPI and reporting period, then enter the value achieved.",
         "If a member has already submitted an internal value for that period, it's pre-filled for you to confirm or adjust.",
         "Your submission is saved as an approved official final contribution for Admin dashboards and reports.",
       ],
@@ -203,10 +203,10 @@ const tutorialStepsByRole: Record<UserRole, TutorialStep[]> = {
       ],
     },
     {
-      label: 'Submit KPI',
+      label: 'Update KPI Progress',
       title: 'Submit a KPI Entry',
       points: [
-        "Open Submit KPI, choose the assigned KPI and reporting period, then enter the value you achieved.",
+        "Open Update KPI Progress, choose the assigned KPI and reporting period, then enter the value you achieved.",
         "You can attach supporting documents and add notes before submitting.",
         "Your submission starts as Pending — a Committee Lead will review it before it counts as official progress.",
       ],
@@ -266,14 +266,14 @@ const roleMenus: Record<UserRole, SidebarItem[]> = {
   TBI_MANAGER: [
     { key: 'dashboard', label: 'Committee Lead Dashboard', icon: <SpaceDashboardOutlinedIcon /> },
     { key: 'notifications', label: 'Notifications', icon: <NotificationsOutlinedIcon /> },
-    { key: 'submit', label: 'Submit KPI', icon: <PostAddOutlinedIcon /> },
+    { key: 'submit', label: 'Update KPI Progress', icon: <PostAddOutlinedIcon /> },
     { key: 'history', label: 'Submission History', icon: <AssignmentTurnedInOutlinedIcon /> },
     { key: 'guide', label: 'Quick Guide', icon: <HelpOutlineOutlinedIcon /> },
   ],
   STAFF: [
     { key: 'dashboard', label: 'Member Dashboard', icon: <SpaceDashboardOutlinedIcon /> },
     { key: 'notifications', label: 'Notifications', icon: <NotificationsOutlinedIcon /> },
-    { key: 'submit', label: 'Submit KPI', icon: <PostAddOutlinedIcon /> },
+    { key: 'submit', label: 'Update KPI Progress', icon: <PostAddOutlinedIcon /> },
     { key: 'history', label: 'Submission History', icon: <AssignmentTurnedInOutlinedIcon /> },
     { key: 'guide', label: 'Quick Guide', icon: <HelpOutlineOutlinedIcon /> },
   ],
