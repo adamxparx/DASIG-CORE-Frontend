@@ -48,6 +48,8 @@ interface NotificationsListProps {
   /** Committee Lead only: Overdue alerts by ID, used to show "Add explanation" on Overdue notifications. */
   overdueByAlertId?: Record<number, CommitteeOverdueAlert>;
   onExplain?: (alert: CommitteeOverdueAlert) => void;
+  /** Shown instead of the default empty state when a filter hides every notification. */
+  emptyMessage?: string;
 }
 
 const NotificationsList = ({
@@ -57,6 +59,7 @@ const NotificationsList = ({
   onSelect,
   overdueByAlertId,
   onExplain,
+  emptyMessage,
 }: NotificationsListProps) => {
   if (isLoading) {
     return (
@@ -97,11 +100,13 @@ const NotificationsList = ({
       >
         <NotificationsNoneOutlinedIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
         <Typography variant="body1" color="text.secondary">
-          You have no notifications yet.
+          {emptyMessage ?? 'You have no notifications yet.'}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          KPI alerts and updates for your organization will appear here.
-        </Typography>
+        {!emptyMessage && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            KPI alerts and updates for your organization will appear here.
+          </Typography>
+        )}
       </Paper>
     );
   }

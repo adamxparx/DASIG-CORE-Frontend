@@ -44,6 +44,8 @@ export default function AdminAlertsPage() {
   const [statusFilter, setStatusFilter] = useState('UNACKNOWLEDGED');
   const [typeFilter, setTypeFilter] = useState('all');
   const [committeeFilter, setCommitteeFilter] = useState('all');
+  // Committee Lead explanation (Overdue alerts only): all, Explained or Awaiting explanation
+  const [explanationFilter, setExplanationFilter] = useState('all');
   const [page, setPage] = useState(1);
 
   // Toast notifications
@@ -138,6 +140,11 @@ export default function AdminAlertsPage() {
     setPage(1);
   };
 
+  const handleExplanationFilterChange = (event: SelectChangeEvent) => {
+    setExplanationFilter(event.target.value);
+    setPage(1);
+  };
+
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     setPage(1);
@@ -155,7 +162,9 @@ export default function AdminAlertsPage() {
     const matchesStatus = statusFilter === 'all' || alert.status === statusFilter;
     const matchesType = typeFilter === 'all' || alert.alertType === typeFilter;
     const matchesCommittee = committeeFilter === 'all' || alert.committeeName === committeeFilter;
-    return matchesSearch && matchesStatus && matchesType && matchesCommittee;
+    // Only Overdue alerts have an explanation status, so a specific choice shows Overdue alerts only
+    const matchesExplanation = explanationFilter === 'all' || alert.explanationStatus === explanationFilter;
+    return matchesSearch && matchesStatus && matchesType && matchesCommittee && matchesExplanation;
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredAlerts.length / TABLE_PAGE_SIZE));
@@ -164,13 +173,18 @@ export default function AdminAlertsPage() {
 
   const activeAlertCount = alerts.filter((a) => a.status === 'UNACKNOWLEDGED').length;
   const hasActiveFilters =
-    normalizedQuery !== '' || statusFilter !== 'UNACKNOWLEDGED' || typeFilter !== 'all' || committeeFilter !== 'all';
+    normalizedQuery !== '' ||
+    statusFilter !== 'UNACKNOWLEDGED' ||
+    typeFilter !== 'all' ||
+    committeeFilter !== 'all' ||
+    explanationFilter !== 'all';
 
   const handleResetFilters = () => {
     setSearchQuery('');
     setStatusFilter('UNACKNOWLEDGED');
     setTypeFilter('all');
     setCommitteeFilter('all');
+    setExplanationFilter('all');
     setPage(1);
   };
 
@@ -304,6 +318,23 @@ export default function AdminAlertsPage() {
                 <MenuItem value="UNACKNOWLEDGED">Unacknowledged</MenuItem>
                 <MenuItem value="ACKNOWLEDGED">Acknowledged</MenuItem>
                 <MenuItem value="RESOLVED">Resolved</MenuItem>
+              </Select>
+            </FormControl>
+
+            {/* Committee Lead explanation filter (Overdue alerts only) */}
+            <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 200 }, bgcolor: 'background.paper' }}>
+              <InputLabel id="explanation-filter-label">Filter by Explanation</InputLabel>
+              <Select
+                labelId="explanation-filter-label"
+                id="explanation-filter"
+                value={explanationFilter}
+                label="Filter by Explanation"
+                onChange={handleExplanationFilterChange}
+                sx={{ borderRadius: 3 }}
+              >
+                <MenuItem value="all">All Alerts</MenuItem>
+                <MenuItem value="Explained">Explained</MenuItem>
+                <MenuItem value="Awaiting explanation">Awaiting explanation</MenuItem>
               </Select>
             </FormControl>
 
